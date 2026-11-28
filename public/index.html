@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Afterlife: Used Car Copilot</title>
+  <meta name="description" content="Send it the listing, snap the car, and get a verdict, inspection checklist, negotiation script and Afterlife Score." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2314b8a6'/><path d='M7 19l2-6h14l2 6v4H7z' fill='white'/><circle cx='11' cy='23' r='2.5' fill='%230f172a'/><circle cx='21' cy='23' r='2.5' fill='%230f172a'/></svg>" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M6 19l2.5-6.5h15L26 19v4H6z" fill="currentColor"/><circle cx="10.5" cy="23" r="2.6" fill="var(--bg)"/><circle cx="21.5" cy="23" r="2.6" fill="var(--bg)"/><path d="M16 4c-3 0-5 1-5 1l1.5 3S14 7.4 16 7.4 19.5 8 19.5 8L21 5s-2-1-5-1z" fill="currentColor" opacity=".55"/></svg>
+        </span>
+        <span>Afterlife</span>
+      </a>
+      <nav class="stepper" aria-label="Progress">
+        <button class="step is-active" data-step="1"><span>1</span> Listing</button>
+        <button class="step" data-step="2" disabled><span>2</span> Inspect</button>
+        <button class="step" data-step="3" disabled><span>3</span> Report</button>
+      </nav>
+    </div>
+  </header>
+
+  <div id="demoBanner" class="banner" hidden>
+    <div class="wrap">Demo mode: no <code>ANTHROPIC_API_KEY</code> is set, so AI results are sample data. NHTSA lookups are still live.</div>
+  </div>
+
+  <main class="wrap">
+    <!-- STEP 1: LISTING -->
+    <section id="step1" class="panel-step">
+      <div class="hero">
+        <h1>Is this used car a good deal?</h1>
+        <p>Paste the listing or drop in screenshots. Afterlife reads it, checks the VIN against NHTSA, then walks you through the in-person inspection.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2 class="card-title">The listing</h2>
+          <label class="field">
+            <span>Listing text</span>
+            <textarea id="listingText" rows="9" placeholder="Copy everything from the Marketplace, Kijiji or AutoTrader ad: title, price, km, description…"></textarea>
+          </label>
+          <div id="shotDrop" class="dropzone" tabindex="0" role="button" aria-label="Add listing screenshots">
+            <input id="shotInput" type="file" accept="image/*" multiple hidden />
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3v12H4z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+            <div><strong>Add screenshots</strong><small>Drop, paste or tap to choose. Vision reads price, year, make, model, km and trim.</small></div>
+          </div>
+          <div id="shotThumbs" class="thumbs"></div>
+          <div class="row gap">
+            <label class="field grow">
+              <span>VIN <em>(optional, but strongest evidence)</em></span>
+              <input id="vinInput" maxlength="17" autocomplete="off" spellcheck="false" placeholder="17 characters, e.g. 1FMCU9GX1DUC12345" />
+            </label>
+            <label class="field">
+              <span>Region</span>
+              <select id="region">
+                <option>Ontario, Canada</option><option>Quebec, Canada</option><option>British Columbia, Canada</option>
+                <option>Alberta, Canada</option><option>Manitoba, Canada</option><option>Saskatchewan, Canada</option>
+                <option>Atlantic Canada</option><option>United States</option>
+              </select>
+            </label>
+          </div>
+          <div class="row gap actions">
+            <button id="extractBtn" class="btn primary">Read listing</button>
+            <button id="sampleBtn" class="btn ghost">Try a sample listing</button>
+          </div>
+          <p class="fineprint">We never scrape Marketplace or Kijiji. You paste or screenshot what you see.</p>
+        </div>
+
+        <div class="card" id="listingCard">
+          <h2 class="card-title">What we read <span id="extractBadge" class="chip" hidden></span></h2>
+          <div id="listingEmpty" class="empty">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="6" width="32" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 16h18M15 23h18M15 30h11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <p>Listing details show up here for you to check and correct.</p>
+          </div>
+          <form id="listingForm" class="fields-grid" hidden>
+            <label class="field"><span>Year</span><input name="year" type="number" inputmode="numeric" /></label>
+            <label class="field"><span>Make</span><input name="make" /></label>
+            <label class="field"><span>Model</span><input name="model" /></label>
+            <label class="field"><span>Trim</span><input name="trim" /></label>
+            <label class="field"><span>Asking price</span><input name="askingPrice" type="number" inputmode="numeric" /></label>
+            <label class="field"><span>Odometer (km)</span><input name="km" type="number" inputmode="numeric" /></label>
+            <label class="field"><span>VIN</span><input name="vin" maxlength="17" spellcheck="false" /></label>
+            <label class="field"><span>Seller</span>
+              <select name="sellerType"><option value="private">Private</option><option value="dealer">Dealer</option><option value="unknown">Unknown</option></select>
+            </label>
+            <label class="field"><span>Seller's other listings</span><input name="sellerOtherListings" type="number" inputmode="numeric" /></label>
+            <label class="field"><span>Location</span><input name="location" /></label>
+          </form>
+          <div id="claimsBox" class="claims" hidden></div>
+          <p id="extractNotes" class="fineprint" hidden></p>
+          <div id="vehicleData" class="vehicle-data" hidden></div>
+          <div class="row gap actions" id="toInspectRow" hidden>
+            <button id="recheckBtn" class="btn ghost">Re-check VIN &amp; recalls</button>
+            <button id="toInspectBtn" class="btn primary">Next: inspect in person →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: INSPECT -->
+    <section id="step2" class="panel-step" hidden>
+      <div class="hero">
+        <h1>Walk around the car</h1>
+        <p>Take a photo or short video for each shot. Do the dash photo with the key on and engine off, so every warning light should be lit, then again running. Skip anything you can't get; the report will tell you what's missing.</p>
+      </div>
+      <div class="capture-progress"><div class="bar"><i id="captureBar"></i></div><span id="captureCount">0 of 0 shots</span></div>
+      <div id="captureGrid" class="capture-grid"></div>
+      <div class="card">
+        <label class="field">
+          <span>Anything you noticed? <em>(smells, noises, what the seller said)</em></span>
+          <textarea id="buyerNotes" rows="3" placeholder="e.g. Clunk over bumps from the front right. Seller said the AC 'just needs a recharge'."></textarea>
+        </label>
+      </div>
+      <div class="row gap actions sticky-actions">
+        <button class="btn ghost" data-goto="1">← Back</button>
+        <button id="analyzeBtn" class="btn primary big">Get my report</button>
+      </div>
+    </section>
+
+    <!-- STEP 3: REPORT -->
+    <section id="step3" class="panel-step" hidden>
+      <div id="loading" class="loading" hidden>
+        <div class="spinner" aria-hidden="true"></div>
+        <h2>Inspecting…</h2>
+        <ol id="loadingSteps"></ol>
+        <p class="fineprint">A full report with photos usually takes 1–3 minutes.</p>
+      </div>
+      <div id="report"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="app.js" type="module"></script>
+</body>
+</html>
