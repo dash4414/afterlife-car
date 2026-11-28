@@ -1,4 +1,4 @@
-// Afterlife front end: listing intake -> guided capture -> report.
+// Second Gear front end: listing intake -> guided capture -> report.
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -382,8 +382,16 @@ function renderReport(r) {
   const vClass = VERDICT_CLASS[r.verdict] || "fair";
 
   const html = [];
+  const specs = [
+    l.askingPrice && ["Asking", m(l.askingPrice)],
+    l.km && ["Odometer", `${Number(l.km).toLocaleString()} km`],
+    l.location && ["Location", l.location],
+    l.sellerType && l.sellerType !== "unknown" && ["Seller", l.sellerType],
+    l.vin && ["VIN", l.vin],
+  ].filter(Boolean);
   html.push(`<div class="report-head">
-    <div><h1>${esc(name)}</h1><p>${[l.askingPrice && `Asking ${m(l.askingPrice)}`, l.km && `${Number(l.km).toLocaleString()} km`, l.location, l.sellerType !== "unknown" && `${l.sellerType} seller`].filter(Boolean).map(esc).join(" · ")}</p></div>
+    <div><p class="eyebrow">Second Gear report</p><h1>${esc(name)}</h1>
+      <div class="head-specs">${specs.map(([k, v]) => `<span>${k} <b>${esc(v)}</b></span>`).join("")}</div></div>
     <div class="row gap no-print"><button class="btn" id="printBtn">Save as PDF</button><button class="btn ghost" id="restartBtn">New car</button></div>
   </div>`);
   if (state.demo) html.push(`<div class="mini-alert warn">Demo report: sample AI output, because no API key is configured. NHTSA data shown is live.</div>`);
@@ -445,7 +453,7 @@ function renderReport(r) {
   </div>`);
 
   html.push(negotiationSection(r, m));
-  html.push(`<p class="disclaimer">Estimates only. Afterlife is not a substitute for a pre-purchase inspection by a licensed mechanic, a vehicle history report, or a lien search.</p>`);
+  html.push(`<p class="disclaimer">Estimates only. Second Gear is not a substitute for a pre-purchase inspection by a licensed mechanic, a vehicle history report, or a lien search.</p>`);
 
   $("#report").innerHTML = `<div class="report">${html.join("")}</div>`;
   wireReport(r);
@@ -500,7 +508,7 @@ function afterlifeSection(r, m) {
           <text x="${cx}" y="18" font-size="11" fill="var(--muted)" text-anchor="middle">75</text>
           <text x="${cx + rad}" y="148" font-size="11" fill="var(--muted)" text-anchor="middle">150</text>
         </svg>
-        <div class="score" style="color:${bandColor}">${a.score ?? "—"}</div>
+        <div class="score${a.score != null ? " pct" : ""}" style="color:${bandColor}">${a.score ?? "—"}</div>
         <div class="band">${esc(a.band)}</div>
       </div>
       <div class="afterlife-summary">

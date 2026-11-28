@@ -1,4 +1,4 @@
-// Afterlife — used vehicle purchasing assistant.
+// Second Gear — used vehicle purchasing assistant.
 // Express server: serves the web app, proxies NHTSA (vPIC, recalls, complaints) and calls Claude.
 import express from "express";
 import path from "node:path";
@@ -71,6 +71,6 @@ function sendError(res, err) {
 
 const port = Number(process.env.PORT) || 3000;
 app.listen(port, () => {
-  console.log(`Afterlife running at http://localhost:${port}`);
+  console.log(`Second Gear running at http://localhost:${port}`);
   if (DEMO) console.log("No ANTHROPIC_API_KEY found: running in DEMO mode with sample AI output.");
 });

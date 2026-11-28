@@ -1,4 +1,4 @@
-# Afterlife: used car buying copilot
+# Second Gear: used car buying copilot
 
 Send it the listing, walk around the car with your phone, and get:
 
